@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brotato-RL: watch a PPO agent play</title>
+  <meta name="description" content="A wave-survival game played live in your browser by a PPO agent trained with Unity ML-Agents.">
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px 16px 40px; background: #17191b; color: #e8e8e6; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 1120px; margin: 0 auto; }
+    h1 { margin: 0; font-size: 26px; line-height: 1.25; }
+    p { margin: 6px 0 0; max-width: 70ch; }
+    a { color: #8fd3a5; }
+    kbd { padding: 1px 6px; border: 1px solid #4a4f52; border-radius: 4px; font: 13px ui-monospace, monospace; }
+    #stage { position: relative; margin: 18px 0 14px; aspect-ratio: 16 / 9; background: #303030; border-radius: 6px; overflow: hidden; }
+    #unity-canvas { display: block; width: 100%; height: 100%; outline: none; }
+    #loading { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; background: #22282a; }
+    #track { width: min(300px, 60vw); height: 6px; border-radius: 3px; background: #3a4144; overflow: hidden; }
+    #bar { width: 0; height: 100%; background: #69c987; }
+    #message { max-width: 46ch; padding: 0 16px; }
+    footer { margin-top: 22px; padding-top: 14px; border-top: 1px solid #33383a; color: #a9adab; font-size: 14px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Brotato-RL</h1>
+  <p>A neural network trained with PPO (Unity ML-Agents) is playing this wave-survival game live in your browser. It only controls movement; the guns aim and fire on their own.</p>
+
+  <div id="stage">
+    <canvas id="unity-canvas" width="960" height="540" tabindex="-1"></canvas>
+    <div id="loading" role="status">
+      <div id="message">Loading the game…</div>
+      <div id="track"><div id="bar"></div></div>
+    </div>
+  </div>
+
+  <p><kbd>T</kbd> switch between the agent and you &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>WASD</kbd> or arrow keys to move when you play</p>
+  <p><a href="https://github.com/Niketw/brotato-rl">Source code, training setup and reward design</a></p>
+
+  <footer>
+    Fan-made project inspired by Brotato by Blobfish; not affiliated with or endorsed by Blobfish.
+    Sprites by <a href="https://github.com/RGSMTHLS/brotatolike">Rootbin (RGSMTHLS)</a>.
+    Heart icon from <a href="https://www.vecteezy.com/png/19527058-an-8-bit-retro-styled-pixel-art-illustration-of-a-giant-heart">Vecteezy</a>.
+    Font: <a href="https://github.com/Niketw/brotato-rl/blob/master/Assets/Fonts/PressStart2P-OFL.txt">Press Start 2P</a> (SIL Open Font License).
+  </footer>
+</main>
+<script>
+  const loading = document.getElementById("loading");
+  const message = document.getElementById("message");
+  const canvas = document.getElementById("unity-canvas");
+
+  // Keep arrow keys and space from scrolling the page while playing
+  window.addEventListener("keydown", (e) => {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key) && document.activeElement.tagName !== "A") e.preventDefault();
+  });
+
+  function fail(text) {
+    document.getElementById("track").hidden = true;
+    message.textContent = text;
+    loading.hidden = false;
+  }
+
+  const script = document.createElement("script");
+  script.src = "Build/Web.loader.js";
+  script.onerror = () => fail("The game files could not be downloaded. Please reload the page.");
+  script.onload = () => {
+    createUnityInstance(canvas, {
+      dataUrl: "Build/Web.data.unityweb",
+      frameworkUrl: "Build/Web.framework.js.unityweb",
+      codeUrl: "Build/Web.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "brotato-gym",
+      productVersion: "1.0",
+    }, (progress) => {
+      document.getElementById("bar").style.width = 100 * progress + "%";
+    }).then(() => {
+      loading.remove();
+    }).catch((error) => fail("The game could not start: " + error));
+  };
+  document.body.appendChild(script);
+</script>
+</body>
+</html>
