@@ -17,3 +17,13 @@ MonoBehaviour:
   damageMultiplier: -0.01
   deathPenalty: -5
   episodeTimeout: 300
+  stepReward: 0.02
+  tangentialRewardScale: 0.4
+  radialPenaltyScale: 0.4
+  enemyVectorThreshold: 0.2
+  worldWidth: 40
+  worldHeight: 25
+  cornerBoxWidth: 5
+  cornerBoxHeight: 5
+  cornerGracePeriod: 2
+  cornerPenalty: 1

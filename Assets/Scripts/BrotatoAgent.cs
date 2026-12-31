@@ -13,7 +13,7 @@ public class BrotatoAgent : Agent
     [SerializeField] private float maxEnemyDistance = 20f;  // finite max distance for padding and clamping
     private float timeInCorner = 0f;
 
-    private int lastWaveNumber = 0;
+    private int lastCompletedWaves = 0;
     private int lastHealth = 100;
     private float episodeTimer = 0f;
 
@@ -41,33 +41,32 @@ public class BrotatoAgent : Agent
             GameManager.instance.StartGame();
         }
         // Reset episode variables
-        lastWaveNumber = 0;
+        lastCompletedWaves = waveManager != null ? waveManager.GetCompletedWaves() : 0;
         lastHealth = 100;
         episodeTimer = 0f;
     }
 
     public override void CollectObservations(VectorSensor sensor)
     {
-        // 8 observations:
-        // [0] Player pos x (float)
-        // [1] Player pos y (float)
-        // [2] Player health (float, normalized)
-        // [3] Wave number (float, normalized)
-        // [4] Wave time (float, normalized)
-        // [5] To enemy x (float)
-        // [6] To enemy y (float)
-        // [7] Distance to enemy (float)
+        // 95 observations (the trained model depends on this exact layout):
+        // [0] Player pos x (world units)
+        // [1] Player pos y (world units)
+        // [2] Player health / 100
+        // [3] Wave number (raw, 1-5; maxWaves below is 1)
+        // [4] Wave time remaining / 30
+        // [5..94] 30 closest enemies, nearest first: world x, world y, distance.
+        //         Empty slots are (0, 0, maxEnemyDistance).
 
         Vector2 position = transform.position;
         sensor.AddObservation(position.x);
         sensor.AddObservation(position.y);
         sensor.AddObservation(player.GetCurrentHealth() / 100f);  // Normalized health
 
-        float maxWaves = 1f; // Should match MaxWaves in WaveManager
-        sensor.AddObservation(waveManager.GetCurrentWave() / maxWaves); // Normalized wave number
+        float maxWaves = 1f; // The model was trained with 1, so the wave number is not normalized. Do not change.
+        sensor.AddObservation(waveManager.GetCurrentWave() / maxWaves);
         sensor.AddObservation(waveManager.GetCurrentWaveTime() / 30f);  // Normalized wave time
 
-        // Use GetAllEnemies to find top 15 closest enemies and add observations
+        // Use GetAllEnemies to find the 30 closest enemies and add observations
         Enemy[] allEnemies = EnemyManager.Instance.GetAllEnemies();
         // Sort enemies by distance
         var enemyList = new List<(Enemy enemy, float distance)>();
@@ -183,29 +182,35 @@ public class BrotatoAgent : Agent
         }
 
         // Check for wave completion and assign rewards
-        int currentWave = waveManager.GetCurrentWave();
-        if (currentWave > lastWaveNumber)
+        int completedWaves = waveManager.GetCompletedWaves();
+        if (completedWaves > lastCompletedWaves)
         {
             // Calculate wave completion reward with increment
-            float waveReward = config.baseWaveReward + (currentWave - 1) * config.waveRewardIncrement;
+            float waveReward = config.baseWaveReward + (completedWaves - 1) * config.waveRewardIncrement;
             AddReward(waveReward);
-            lastWaveNumber = currentWave;
+            lastCompletedWaves = completedWaves;
         }
 
-        // Check for damage taken
+        // Check for damage taken (death is handled in OnPlayerDeath)
+        AddDamagePenalty();
+    }
+
+    // Called by Player just before it deactivates this GameObject. Deactivating ends the
+    // episode, so OnActionReceived never gets to see the killing blow.
+    public void OnPlayerDeath()
+    {
+        AddDamagePenalty();
+        AddReward(config.deathPenalty);
+    }
+
+    private void AddDamagePenalty()
+    {
         int currentHealth = player.GetCurrentHealth();
         if (currentHealth < lastHealth)
         {
             int damageTaken = lastHealth - currentHealth;
             AddReward(damageTaken * config.damageMultiplier);
             lastHealth = currentHealth;
-        }
-
-        // Check for death
-        if (currentHealth <= 0)
-        {
-            AddReward(config.deathPenalty);
-            EndEpisode();
         }
     }
 

@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -7,6 +8,7 @@ public class GameManager : MonoBehaviour
 {
     [SerializeField] GameObject gameOverPanel;
     [SerializeField] Button restartButton;
+    [SerializeField] float autoRestartDelay = 3f; // Seconds the end message stays up
 
     public static GameManager instance;
 
@@ -28,9 +30,16 @@ public class GameManager : MonoBehaviour
         gameRunning = true;
     }
 
-    void RestartGame()
+    public void RestartGame()
     {
+        StopAllCoroutines();
         SceneManager.LoadScene(0);
+    }
+
+    private IEnumerator RestartAfterDelay()
+    {
+        yield return new WaitForSeconds(autoRestartDelay);
+        RestartGame();
     }
 
     public bool IsGameRunning()
@@ -43,7 +52,7 @@ public class GameManager : MonoBehaviour
         gameRunning = false;
         WaveManager.instance.StopWaves();
 
-        // Auto-restart only during agent training; otherwise show Game Over UI
+        // The agent restarts at once; a human sees the Game Over panel first
         var agentBP = Object.FindFirstObjectByType<BrotatoAgent>()?.GetComponent<BehaviorParameters>();
         if (agentBP != null && agentBP.BehaviorType != BehaviorType.HeuristicOnly)
         {
@@ -53,6 +62,7 @@ public class GameManager : MonoBehaviour
         {
             if (gameOverPanel != null)
                 gameOverPanel.SetActive(true);
+            StartCoroutine(RestartAfterDelay());
         }
     }
 
@@ -60,6 +70,7 @@ public class GameManager : MonoBehaviour
     {
         gameCompleted = true;
         gameRunning = false;
+        StartCoroutine(RestartAfterDelay());
     }
 
     public void StartGame()

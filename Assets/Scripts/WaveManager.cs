@@ -12,6 +12,7 @@ public class WaveManager : MonoBehaviour
 
     public bool waveRunning = true; // set to public for testing
     int currentWave = 0;
+    int completedWaves = 0;
     int currentWaveTime;
     private const int MaxWaves = 5;
 
@@ -76,6 +77,7 @@ public class WaveManager : MonoBehaviour
         StopAllCoroutines();
         EnemyManager.Instance.DestroyAllEnemies();
         waveRunning = false;
+        completedWaves++;
         
         if (currentWave < MaxWaves && GameManager.instance.IsGameRunning())
         {
@@ -135,6 +137,11 @@ public class WaveManager : MonoBehaviour
     public int GetCurrentWave()
     {
         return currentWave;
+    }
+
+    public int GetCompletedWaves()
+    {
+        return completedWaves;
     }
 
     public int GetCurrentWaveTime()

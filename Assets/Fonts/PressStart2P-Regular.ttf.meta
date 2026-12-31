@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 1b8e7371a347e004092f042452749810
+guid: 32ca33800e656a94c9bfdcc779ee68b3
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - 04b
+  - Press Start 2P
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

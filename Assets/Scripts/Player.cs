@@ -91,6 +91,8 @@ public class Player : MonoBehaviour
 
     void Hit(int damage)
     {
+        if (dead) return; // several enemies can land a hit in the same physics step
+
         anim.SetTrigger("hit");
         currentHealth -= damage;
         healthText.text = Mathf.Clamp(currentHealth, 0, maxHealth).ToString();
@@ -104,6 +106,8 @@ public class Player : MonoBehaviour
     void Die()
     {
         dead = true;
+        if (TryGetComponent(out BrotatoAgent agent))
+            agent.OnPlayerDeath();
         GameManager.instance.GameOver();
         rb.simulated = false; // Disable physics interaction
         GunManager.Instance.DisableAllGuns(); // Disable all guns
